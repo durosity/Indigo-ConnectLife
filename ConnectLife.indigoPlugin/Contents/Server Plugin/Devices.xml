@@ -1,0 +1,816 @@
+<?xml version="1.0"?>
+<Devices>
+
+	<!-- =============================================================
+	     ACCOUNT
+	     ============================================================= -->
+	<Device type="custom" id="connectLifeAccount">
+		<Name>ConnectLife Account</Name>
+		<ConfigUI>
+			<Field id="address" type="textfield" readonly="true">
+				<Label>Account Email:</Label>
+			</Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="username" type="textfield">
+				<Label>Email:</Label>
+			</Field>
+			<Field id="password" type="textfield" secure="YES">
+				<Label>Password:</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="updateInterval" type="textfield" defaultValue="60">
+				<Label>Update Interval (seconds):</Label>
+			</Field>
+		</ConfigUI>
+		<States>
+			<State id="status">
+				<ValueType>String</ValueType>
+				<TriggerLabel>Status</TriggerLabel>
+				<ControlPageLabel>Status</ControlPageLabel>
+			</State>
+			<State id="lastUpdate">
+				<ValueType>String</ValueType>
+				<TriggerLabel>Last Update</TriggerLabel>
+				<ControlPageLabel>Last Update</ControlPageLabel>
+			</State>
+			<State id="applianceCount">
+				<ValueType>Number</ValueType>
+				<TriggerLabel>Appliance Count</TriggerLabel>
+				<ControlPageLabel>Appliance Count</ControlPageLabel>
+			</State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     WASHING MACHINE (tested — author has this device)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeAppliance">
+		<Name>ConnectLife Washing Machine</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="false" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeter" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeterCurPower" defaultValue="true" hidden="true" />
+
+			<Field id="accountDevice" type="menu">
+				<Label>Account Device:</Label>
+				<List class="self" filter="" method="getAccountDevices"/>
+			</Field>
+			<Field id="refreshButton" type="button">
+				<Label/>
+				<Title>Fetch Appliances from Account</Title>
+				<CallbackMethod>refreshApplianceList</CallbackMethod>
+			</Field>
+			<Field id="refreshLabel" type="label" fontSize="small" alignText="left">
+				<Label>Click the button above to load appliances, then select one below:</Label>
+			</Field>
+			<Field id="applianceId" type="menu">
+				<Label>Appliance:</Label>
+				<List class="self" filter="" method="getAppliances" dynamicReload="true"/>
+			</Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true">
+				<Label>Appliance ID:</Label>
+			</Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button">
+				<Label/>
+				<Title>Generate Debug Report for Forum</Title>
+				<CallbackMethod>generateDebugReport</CallbackMethod>
+			</Field>
+			<Field id="debugReportLabel" type="label" fontSize="small" alignText="left">
+				<Label>Click above to generate a debug report you can copy/paste to a GitHub issue to help improve this plugin.</Label>
+			</Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="machineStatus"><ValueType>Number</ValueType><TriggerLabel>Machine Status</TriggerLabel><ControlPageLabel>Machine Status</ControlPageLabel></State>
+			<State id="currentProgramPhase"><ValueType>Number</ValueType><TriggerLabel>Current Program Phase</TriggerLabel><ControlPageLabel>Current Program Phase</ControlPageLabel></State>
+			<State id="doorStatus"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Status</TriggerLabel><ControlPageLabel>Door Locked</ControlPageLabel></State>
+			<State id="doorStatusText"><ValueType>String</ValueType><TriggerLabel>Door Status Text</TriggerLabel><ControlPageLabel>Door Status</ControlPageLabel></State>
+			<State id="selectedProgramId"><ValueType>Number</ValueType><TriggerLabel>Selected Program ID</TriggerLabel><ControlPageLabel>Selected Program ID</ControlPageLabel></State>
+			<State id="remainingTimeMinutes"><ValueType>Number</ValueType><TriggerLabel>Remaining Time (Minutes)</TriggerLabel><ControlPageLabel>Remaining Time (Minutes)</ControlPageLabel></State>
+			<State id="temperature"><ValueType>Number</ValueType><TriggerLabel>Temperature Setting</TriggerLabel><ControlPageLabel>Temperature Setting</ControlPageLabel></State>
+			<State id="spinSpeedRpm"><ValueType>Number</ValueType><TriggerLabel>Spin Speed RPM</TriggerLabel><ControlPageLabel>Spin Speed RPM</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="childLock"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Child Lock</TriggerLabel><ControlPageLabel>Child Lock</ControlPageLabel></State>
+			<State id="energyEstimate"><ValueType>Number</ValueType><TriggerLabel>Energy Estimate</TriggerLabel><ControlPageLabel>Energy Estimate</ControlPageLabel></State>
+			<State id="waterEstimate"><ValueType>Number</ValueType><TriggerLabel>Water Estimate</TriggerLabel><ControlPageLabel>Water Estimate</ControlPageLabel></State>
+			<State id="extraRinse"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Extra Rinse</TriggerLabel><ControlPageLabel>Extra Rinse</ControlPageLabel></State>
+			<State id="prewash"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Prewash</TriggerLabel><ControlPageLabel>Prewash</ControlPageLabel></State>
+			<State id="steam"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Steam</TriggerLabel><ControlPageLabel>Steam</ControlPageLabel></State>
+			<State id="antiCrease"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Anti-Crease</TriggerLabel><ControlPageLabel>Anti-Crease</ControlPageLabel></State>
+			<State id="cycleRunning"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Cycle Running</TriggerLabel><ControlPageLabel>Cycle Running</ControlPageLabel></State>
+			<State id="delayActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Delay Active</TriggerLabel><ControlPageLabel>Delay Active</ControlPageLabel></State>
+			<State id="delayMinutes"><ValueType>Number</ValueType><TriggerLabel>Delay Time (Minutes)</TriggerLabel><ControlPageLabel>Delay Time</ControlPageLabel></State>
+			<State id="cycleComplete"><ValueType boolType="TrueFalse">Boolean</ValueType><TriggerLabel>Cycle Complete</TriggerLabel><ControlPageLabel>Cycle Complete</ControlPageLabel></State>
+			<State id="lastCycleCompleted"><ValueType>String</ValueType><TriggerLabel>Last Cycle Completed</TriggerLabel><ControlPageLabel>Last Cycle Completed</ControlPageLabel></State>
+			<State id="energyCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Energy</TriggerLabel><ControlPageLabel>Current Cycle Energy</ControlPageLabel></State>
+			<State id="energyLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Energy</TriggerLabel><ControlPageLabel>Last Cycle Energy</ControlPageLabel></State>
+			<State id="waterAccumTotal"><ValueType>Number</ValueType><TriggerLabel>Total Water Used</TriggerLabel><ControlPageLabel>Total Water Used</ControlPageLabel></State>
+			<State id="waterCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Water</TriggerLabel><ControlPageLabel>Current Cycle Water</ControlPageLabel></State>
+			<State id="waterLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Water</TriggerLabel><ControlPageLabel>Last Cycle Water</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="energyToday"><ValueType>Number</ValueType><TriggerLabel>Energy Today (Cloud)</TriggerLabel><ControlPageLabel>Energy Today</ControlPageLabel></State>
+			<State id="waterToday"><ValueType>Number</ValueType><TriggerLabel>Water Today (Cloud)</TriggerLabel><ControlPageLabel>Water Today</ControlPageLabel></State>
+			<State id="energyWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Energy This Week (Cloud)</TriggerLabel><ControlPageLabel>Energy This Week</ControlPageLabel></State>
+			<State id="waterWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Water This Week (Cloud)</TriggerLabel><ControlPageLabel>Water This Week</ControlPageLabel></State>
+			<State id="cyclesThisWeek"><ValueType>Number</ValueType><TriggerLabel>Cycles This Week (Cloud)</TriggerLabel><ControlPageLabel>Cycles This Week</ControlPageLabel></State>
+			<State id="programName"><ValueType>String</ValueType><TriggerLabel>Program Name</TriggerLabel><ControlPageLabel>Program Name</ControlPageLabel></State>
+			<State id="programCatalogRaw"><ValueType>String</ValueType><TriggerLabel>Program Catalog (Raw)</TriggerLabel><ControlPageLabel>Program Catalog (Raw)</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     TUMBLE DRYER (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeDryer">
+		<Name>ConnectLife Tumble Dryer (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="false" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeter" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeterCurPower" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="machineStatus"><ValueType>Number</ValueType><TriggerLabel>Machine Status</TriggerLabel><ControlPageLabel>Machine Status</ControlPageLabel></State>
+			<State id="currentProgramPhase"><ValueType>Number</ValueType><TriggerLabel>Current Program Phase</TriggerLabel><ControlPageLabel>Current Program Phase</ControlPageLabel></State>
+			<State id="doorStatus"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Closed</TriggerLabel><ControlPageLabel>Door Closed</ControlPageLabel></State>
+			<State id="doorStatusText"><ValueType>String</ValueType><TriggerLabel>Door Status Text</TriggerLabel><ControlPageLabel>Door Status</ControlPageLabel></State>
+			<State id="selectedProgramId"><ValueType>Number</ValueType><TriggerLabel>Selected Program ID</TriggerLabel><ControlPageLabel>Selected Program ID</ControlPageLabel></State>
+			<State id="remainingTimeMinutes"><ValueType>Number</ValueType><TriggerLabel>Remaining Time (Minutes)</TriggerLabel><ControlPageLabel>Remaining Time (Minutes)</ControlPageLabel></State>
+			<State id="dryingLevel"><ValueType>Number</ValueType><TriggerLabel>Drying Level</TriggerLabel><ControlPageLabel>Drying Level</ControlPageLabel></State>
+			<State id="targetTemperature"><ValueType>Number</ValueType><TriggerLabel>Target Temperature</TriggerLabel><ControlPageLabel>Target Temperature</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="childLock"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Child Lock</TriggerLabel><ControlPageLabel>Child Lock</ControlPageLabel></State>
+			<State id="cycleRunning"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Cycle Running</TriggerLabel><ControlPageLabel>Cycle Running</ControlPageLabel></State>
+			<State id="delayActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Delay Active</TriggerLabel><ControlPageLabel>Delay Active</ControlPageLabel></State>
+			<State id="delayMinutes"><ValueType>Number</ValueType><TriggerLabel>Delay Time (Minutes)</TriggerLabel><ControlPageLabel>Delay Time</ControlPageLabel></State>
+			<State id="cycleComplete"><ValueType boolType="TrueFalse">Boolean</ValueType><TriggerLabel>Cycle Complete</TriggerLabel><ControlPageLabel>Cycle Complete</ControlPageLabel></State>
+			<State id="lastCycleCompleted"><ValueType>String</ValueType><TriggerLabel>Last Cycle Completed</TriggerLabel><ControlPageLabel>Last Cycle Completed</ControlPageLabel></State>
+			<State id="energyCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Energy</TriggerLabel><ControlPageLabel>Current Cycle Energy</ControlPageLabel></State>
+			<State id="energyLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Energy</TriggerLabel><ControlPageLabel>Last Cycle Energy</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="energyToday"><ValueType>Number</ValueType><TriggerLabel>Energy Today (Cloud)</TriggerLabel><ControlPageLabel>Energy Today</ControlPageLabel></State>
+			<State id="waterToday"><ValueType>Number</ValueType><TriggerLabel>Water Today (Cloud)</TriggerLabel><ControlPageLabel>Water Today</ControlPageLabel></State>
+			<State id="energyWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Energy This Week (Cloud)</TriggerLabel><ControlPageLabel>Energy This Week</ControlPageLabel></State>
+			<State id="waterWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Water This Week (Cloud)</TriggerLabel><ControlPageLabel>Water This Week</ControlPageLabel></State>
+			<State id="cyclesThisWeek"><ValueType>Number</ValueType><TriggerLabel>Cycles This Week (Cloud)</TriggerLabel><ControlPageLabel>Cycles This Week</ControlPageLabel></State>
+			<State id="programName"><ValueType>String</ValueType><TriggerLabel>Program Name</TriggerLabel><ControlPageLabel>Program Name</ControlPageLabel></State>
+			<State id="programCatalogRaw"><ValueType>String</ValueType><TriggerLabel>Program Catalog (Raw)</TriggerLabel><ControlPageLabel>Program Catalog (Raw)</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     DISHWASHER (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeDishwasher">
+		<Name>ConnectLife Dishwasher (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="false" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeter" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeterCurPower" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="machineStatus"><ValueType>Number</ValueType><TriggerLabel>Machine Status</TriggerLabel><ControlPageLabel>Machine Status</ControlPageLabel></State>
+			<State id="currentProgramPhase"><ValueType>Number</ValueType><TriggerLabel>Current Program Phase</TriggerLabel><ControlPageLabel>Current Program Phase</ControlPageLabel></State>
+			<State id="doorStatus"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Closed</TriggerLabel><ControlPageLabel>Door Closed</ControlPageLabel></State>
+			<State id="doorStatusText"><ValueType>String</ValueType><TriggerLabel>Door Status Text</TriggerLabel><ControlPageLabel>Door Status</ControlPageLabel></State>
+			<State id="selectedProgramId"><ValueType>Number</ValueType><TriggerLabel>Selected Program ID</TriggerLabel><ControlPageLabel>Selected Program ID</ControlPageLabel></State>
+			<State id="remainingTimeMinutes"><ValueType>Number</ValueType><TriggerLabel>Remaining Time (Minutes)</TriggerLabel><ControlPageLabel>Remaining Time (Minutes)</ControlPageLabel></State>
+			<State id="saltLevel"><ValueType>Number</ValueType><TriggerLabel>Salt Level</TriggerLabel><ControlPageLabel>Salt Level</ControlPageLabel></State>
+			<State id="rinseAidLevel"><ValueType>Number</ValueType><TriggerLabel>Rinse Aid Level</TriggerLabel><ControlPageLabel>Rinse Aid Level</ControlPageLabel></State>
+			<State id="halfLoad"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Half Load</TriggerLabel><ControlPageLabel>Half Load</ControlPageLabel></State>
+			<State id="extraDry"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Extra Dry</TriggerLabel><ControlPageLabel>Extra Dry</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="childLock"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Child Lock</TriggerLabel><ControlPageLabel>Child Lock</ControlPageLabel></State>
+			<State id="cycleRunning"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Cycle Running</TriggerLabel><ControlPageLabel>Cycle Running</ControlPageLabel></State>
+			<State id="delayActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Delay Active</TriggerLabel><ControlPageLabel>Delay Active</ControlPageLabel></State>
+			<State id="delayMinutes"><ValueType>Number</ValueType><TriggerLabel>Delay Time (Minutes)</TriggerLabel><ControlPageLabel>Delay Time</ControlPageLabel></State>
+			<State id="cycleComplete"><ValueType boolType="TrueFalse">Boolean</ValueType><TriggerLabel>Cycle Complete</TriggerLabel><ControlPageLabel>Cycle Complete</ControlPageLabel></State>
+			<State id="lastCycleCompleted"><ValueType>String</ValueType><TriggerLabel>Last Cycle Completed</TriggerLabel><ControlPageLabel>Last Cycle Completed</ControlPageLabel></State>
+			<State id="energyCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Energy</TriggerLabel><ControlPageLabel>Current Cycle Energy</ControlPageLabel></State>
+			<State id="energyLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Energy</TriggerLabel><ControlPageLabel>Last Cycle Energy</ControlPageLabel></State>
+			<State id="waterCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Water</TriggerLabel><ControlPageLabel>Current Cycle Water</ControlPageLabel></State>
+			<State id="waterLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Water</TriggerLabel><ControlPageLabel>Last Cycle Water</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="energyToday"><ValueType>Number</ValueType><TriggerLabel>Energy Today (Cloud)</TriggerLabel><ControlPageLabel>Energy Today</ControlPageLabel></State>
+			<State id="waterToday"><ValueType>Number</ValueType><TriggerLabel>Water Today (Cloud)</TriggerLabel><ControlPageLabel>Water Today</ControlPageLabel></State>
+			<State id="energyWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Energy This Week (Cloud)</TriggerLabel><ControlPageLabel>Energy This Week</ControlPageLabel></State>
+			<State id="waterWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Water This Week (Cloud)</TriggerLabel><ControlPageLabel>Water This Week</ControlPageLabel></State>
+			<State id="cyclesThisWeek"><ValueType>Number</ValueType><TriggerLabel>Cycles This Week (Cloud)</TriggerLabel><ControlPageLabel>Cycles This Week</ControlPageLabel></State>
+			<State id="programName"><ValueType>String</ValueType><TriggerLabel>Program Name</TriggerLabel><ControlPageLabel>Program Name</ControlPageLabel></State>
+			<State id="programCatalogRaw"><ValueType>String</ValueType><TriggerLabel>Program Catalog (Raw)</TriggerLabel><ControlPageLabel>Program Catalog (Raw)</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     FRIDGE / FREEZER (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeFridge">
+		<Name>ConnectLife Fridge / Freezer (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="fridgeTemperature"><ValueType>Number</ValueType><TriggerLabel>Fridge Temperature</TriggerLabel><ControlPageLabel>Fridge Temperature</ControlPageLabel></State>
+			<State id="fridgeSetpoint"><ValueType>Number</ValueType><TriggerLabel>Fridge Setpoint</TriggerLabel><ControlPageLabel>Fridge Setpoint</ControlPageLabel></State>
+			<State id="freezerTemperature"><ValueType>Number</ValueType><TriggerLabel>Freezer Temperature</TriggerLabel><ControlPageLabel>Freezer Temperature</ControlPageLabel></State>
+			<State id="freezerSetpoint"><ValueType>Number</ValueType><TriggerLabel>Freezer Setpoint</TriggerLabel><ControlPageLabel>Freezer Setpoint</ControlPageLabel></State>
+			<State id="fridgeDoorOpen"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fridge Door Open</TriggerLabel><ControlPageLabel>Fridge Door Open</ControlPageLabel></State>
+			<State id="freezerDoorOpen"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Freezer Door Open</TriggerLabel><ControlPageLabel>Freezer Door Open</ControlPageLabel></State>
+			<State id="superCool"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Super Cool</TriggerLabel><ControlPageLabel>Super Cool</ControlPageLabel></State>
+			<State id="superFreeze"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Super Freeze</TriggerLabel><ControlPageLabel>Super Freeze</ControlPageLabel></State>
+			<State id="holidayMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Holiday Mode</TriggerLabel><ControlPageLabel>Holiday Mode</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     AIR CONDITIONER / HEAT PUMP (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeAC">
+		<Name>ConnectLife Air Conditioner (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeter" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeterCurPower" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="powerOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Power On</TriggerLabel><ControlPageLabel>Power On</ControlPageLabel></State>
+			<State id="mode"><ValueType>Number</ValueType><TriggerLabel>Mode</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="modeText"><ValueType>String</ValueType><TriggerLabel>Mode Text</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="currentTemperature"><ValueType>Number</ValueType><TriggerLabel>Current Temperature</TriggerLabel><ControlPageLabel>Current Temperature</ControlPageLabel></State>
+			<State id="targetTemperature"><ValueType>Number</ValueType><TriggerLabel>Target Temperature</TriggerLabel><ControlPageLabel>Target Temperature</ControlPageLabel></State>
+			<State id="fanSpeed"><ValueType>Number</ValueType><TriggerLabel>Fan Speed</TriggerLabel><ControlPageLabel>Fan Speed</ControlPageLabel></State>
+			<State id="swingMode"><ValueType>Number</ValueType><TriggerLabel>Swing Mode</TriggerLabel><ControlPageLabel>Swing Mode</ControlPageLabel></State>
+			<State id="ecoMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Eco Mode</TriggerLabel><ControlPageLabel>Eco Mode</ControlPageLabel></State>
+			<State id="sleepMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Sleep Mode</TriggerLabel><ControlPageLabel>Sleep Mode</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="energyToday"><ValueType>Number</ValueType><TriggerLabel>Energy Today (Cloud)</TriggerLabel><ControlPageLabel>Energy Today</ControlPageLabel></State>
+			<State id="costToday"><ValueType>Number</ValueType><TriggerLabel>Cost Today (Cloud)</TriggerLabel><ControlPageLabel>Cost Today</ControlPageLabel></State>
+			<State id="runtimeTodayMinutes"><ValueType>Number</ValueType><TriggerLabel>Runtime Today (Minutes, Cloud)</TriggerLabel><ControlPageLabel>Runtime Today</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     DEHUMIDIFIER (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeDehumidifier">
+		<Name>ConnectLife Dehumidifier (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="powerOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Power On</TriggerLabel><ControlPageLabel>Power On</ControlPageLabel></State>
+			<State id="mode"><ValueType>Number</ValueType><TriggerLabel>Mode</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="currentHumidity"><ValueType>Number</ValueType><TriggerLabel>Current Humidity</TriggerLabel><ControlPageLabel>Current Humidity</ControlPageLabel></State>
+			<State id="targetHumidity"><ValueType>Number</ValueType><TriggerLabel>Target Humidity</TriggerLabel><ControlPageLabel>Target Humidity</ControlPageLabel></State>
+			<State id="fanSpeed"><ValueType>Number</ValueType><TriggerLabel>Fan Speed</TriggerLabel><ControlPageLabel>Fan Speed</ControlPageLabel></State>
+			<State id="tankFull"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Tank Full</TriggerLabel><ControlPageLabel>Tank Full</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     GENERIC / UNKNOWN (UNTESTED — catch-all for any appliance type)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeGeneric">
+		<Name>ConnectLife Generic Appliance (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="false" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>Use this catch-all type for appliances that don't have a dedicated device type in this plugin. Please open a GitHub issue with the "Generate Debug Report" output so support can be added.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="deviceType"><ValueType>String</ValueType><TriggerLabel>Device Type</TriggerLabel><ControlPageLabel>Device Type</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     WASHER-DRYER COMBO (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeWasherDryer">
+		<Name>ConnectLife Washer-Dryer Combo (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="false" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeter" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeterCurPower" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="machineStatus"><ValueType>Number</ValueType><TriggerLabel>Machine Status</TriggerLabel><ControlPageLabel>Machine Status</ControlPageLabel></State>
+			<State id="currentProgramPhase"><ValueType>Number</ValueType><TriggerLabel>Current Program Phase</TriggerLabel><ControlPageLabel>Current Program Phase</ControlPageLabel></State>
+			<State id="doorStatus"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Closed</TriggerLabel><ControlPageLabel>Door Closed</ControlPageLabel></State>
+			<State id="doorStatusText"><ValueType>String</ValueType><TriggerLabel>Door Status Text</TriggerLabel><ControlPageLabel>Door Status</ControlPageLabel></State>
+			<State id="selectedProgramId"><ValueType>Number</ValueType><TriggerLabel>Selected Program ID</TriggerLabel><ControlPageLabel>Selected Program ID</ControlPageLabel></State>
+			<State id="remainingTimeMinutes"><ValueType>Number</ValueType><TriggerLabel>Remaining Time (Minutes)</TriggerLabel><ControlPageLabel>Remaining Time (Minutes)</ControlPageLabel></State>
+			<State id="temperature"><ValueType>Number</ValueType><TriggerLabel>Wash Temperature</TriggerLabel><ControlPageLabel>Wash Temperature</ControlPageLabel></State>
+			<State id="spinSpeedRpm"><ValueType>Number</ValueType><TriggerLabel>Spin Speed RPM</TriggerLabel><ControlPageLabel>Spin Speed RPM</ControlPageLabel></State>
+			<State id="dryingLevel"><ValueType>Number</ValueType><TriggerLabel>Drying Level</TriggerLabel><ControlPageLabel>Drying Level</ControlPageLabel></State>
+			<State id="targetTemperature"><ValueType>Number</ValueType><TriggerLabel>Target Dry Temperature</TriggerLabel><ControlPageLabel>Target Dry Temperature</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="childLock"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Child Lock</TriggerLabel><ControlPageLabel>Child Lock</ControlPageLabel></State>
+			<State id="cycleRunning"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Cycle Running</TriggerLabel><ControlPageLabel>Cycle Running</ControlPageLabel></State>
+			<State id="delayActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Delay Active</TriggerLabel><ControlPageLabel>Delay Active</ControlPageLabel></State>
+			<State id="delayMinutes"><ValueType>Number</ValueType><TriggerLabel>Delay Time (Minutes)</TriggerLabel><ControlPageLabel>Delay Time</ControlPageLabel></State>
+			<State id="cycleComplete"><ValueType boolType="TrueFalse">Boolean</ValueType><TriggerLabel>Cycle Complete</TriggerLabel><ControlPageLabel>Cycle Complete</ControlPageLabel></State>
+			<State id="lastCycleCompleted"><ValueType>String</ValueType><TriggerLabel>Last Cycle Completed</TriggerLabel><ControlPageLabel>Last Cycle Completed</ControlPageLabel></State>
+			<State id="energyCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Energy</TriggerLabel><ControlPageLabel>Current Cycle Energy</ControlPageLabel></State>
+			<State id="energyLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Energy</TriggerLabel><ControlPageLabel>Last Cycle Energy</ControlPageLabel></State>
+			<State id="waterCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Water</TriggerLabel><ControlPageLabel>Current Cycle Water</ControlPageLabel></State>
+			<State id="waterLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Water</TriggerLabel><ControlPageLabel>Last Cycle Water</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="energyToday"><ValueType>Number</ValueType><TriggerLabel>Energy Today (Cloud)</TriggerLabel><ControlPageLabel>Energy Today</ControlPageLabel></State>
+			<State id="waterToday"><ValueType>Number</ValueType><TriggerLabel>Water Today (Cloud)</TriggerLabel><ControlPageLabel>Water Today</ControlPageLabel></State>
+			<State id="energyWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Energy This Week (Cloud)</TriggerLabel><ControlPageLabel>Energy This Week</ControlPageLabel></State>
+			<State id="waterWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Water This Week (Cloud)</TriggerLabel><ControlPageLabel>Water This Week</ControlPageLabel></State>
+			<State id="cyclesThisWeek"><ValueType>Number</ValueType><TriggerLabel>Cycles This Week (Cloud)</TriggerLabel><ControlPageLabel>Cycles This Week</ControlPageLabel></State>
+			<State id="programName"><ValueType>String</ValueType><TriggerLabel>Program Name</TriggerLabel><ControlPageLabel>Program Name</ControlPageLabel></State>
+			<State id="programCatalogRaw"><ValueType>String</ValueType><TriggerLabel>Program Catalog (Raw)</TriggerLabel><ControlPageLabel>Program Catalog (Raw)</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     WINE COOLER / WINE CELLAR (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeWineCooler">
+		<Name>ConnectLife Wine Cooler (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="zone1Temperature"><ValueType>Number</ValueType><TriggerLabel>Zone 1 Temperature</TriggerLabel><ControlPageLabel>Zone 1 Temperature</ControlPageLabel></State>
+			<State id="zone1Setpoint"><ValueType>Number</ValueType><TriggerLabel>Zone 1 Setpoint</TriggerLabel><ControlPageLabel>Zone 1 Setpoint</ControlPageLabel></State>
+			<State id="zone2Temperature"><ValueType>Number</ValueType><TriggerLabel>Zone 2 Temperature</TriggerLabel><ControlPageLabel>Zone 2 Temperature</ControlPageLabel></State>
+			<State id="zone2Setpoint"><ValueType>Number</ValueType><TriggerLabel>Zone 2 Setpoint</TriggerLabel><ControlPageLabel>Zone 2 Setpoint</ControlPageLabel></State>
+			<State id="doorOpen"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Open</TriggerLabel><ControlPageLabel>Door Open</ControlPageLabel></State>
+			<State id="lightOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Interior Light</TriggerLabel><ControlPageLabel>Interior Light</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     STANDALONE FREEZER (chest/upright) (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeFreezer">
+		<Name>ConnectLife Freezer (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="freezerTemperature"><ValueType>Number</ValueType><TriggerLabel>Temperature</TriggerLabel><ControlPageLabel>Temperature</ControlPageLabel></State>
+			<State id="freezerSetpoint"><ValueType>Number</ValueType><TriggerLabel>Setpoint</TriggerLabel><ControlPageLabel>Setpoint</ControlPageLabel></State>
+			<State id="doorOpen"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Open</TriggerLabel><ControlPageLabel>Door Open</ControlPageLabel></State>
+			<State id="superFreeze"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Super Freeze</TriggerLabel><ControlPageLabel>Super Freeze</ControlPageLabel></State>
+			<State id="holidayMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Holiday Mode</TriggerLabel><ControlPageLabel>Holiday Mode</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     OVEN / COMBI MICROWAVE (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeOven">
+		<Name>ConnectLife Oven / Combi Microwave (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeter" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsEnergyMeterCurPower" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="powerOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Power On</TriggerLabel><ControlPageLabel>Power On</ControlPageLabel></State>
+			<State id="mode"><ValueType>Number</ValueType><TriggerLabel>Mode</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="modeText"><ValueType>String</ValueType><TriggerLabel>Mode Text</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="machineStatus"><ValueType>Number</ValueType><TriggerLabel>Machine Status</TriggerLabel><ControlPageLabel>Machine Status</ControlPageLabel></State>
+			<State id="cavityTemperature"><ValueType>Number</ValueType><TriggerLabel>Cavity Temperature</TriggerLabel><ControlPageLabel>Cavity Temperature</ControlPageLabel></State>
+			<State id="targetTemperature"><ValueType>Number</ValueType><TriggerLabel>Target Temperature</TriggerLabel><ControlPageLabel>Target Temperature</ControlPageLabel></State>
+			<State id="remainingTimeMinutes"><ValueType>Number</ValueType><TriggerLabel>Remaining Time (Minutes)</TriggerLabel><ControlPageLabel>Remaining Time (Minutes)</ControlPageLabel></State>
+			<State id="cookingTimeMinutes"><ValueType>Number</ValueType><TriggerLabel>Cooking Time (Minutes)</TriggerLabel><ControlPageLabel>Cooking Time (Minutes)</ControlPageLabel></State>
+			<State id="preheating"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Preheating</TriggerLabel><ControlPageLabel>Preheating</ControlPageLabel></State>
+			<State id="preheatReached"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Preheat Reached</TriggerLabel><ControlPageLabel>Preheat Reached</ControlPageLabel></State>
+			<State id="doorOpen"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Open</TriggerLabel><ControlPageLabel>Door Open</ControlPageLabel></State>
+			<State id="doorLocked"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Door Locked</TriggerLabel><ControlPageLabel>Door Locked</ControlPageLabel></State>
+			<State id="childLock"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Child Lock</TriggerLabel><ControlPageLabel>Child Lock</ControlPageLabel></State>
+			<State id="cycleRunning"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Cycle Running</TriggerLabel><ControlPageLabel>Cycle Running</ControlPageLabel></State>
+			<State id="cycleComplete"><ValueType boolType="TrueFalse">Boolean</ValueType><TriggerLabel>Cycle Complete</TriggerLabel><ControlPageLabel>Cycle Complete</ControlPageLabel></State>
+			<State id="lastCycleCompleted"><ValueType>String</ValueType><TriggerLabel>Last Cycle Completed</TriggerLabel><ControlPageLabel>Last Cycle Completed</ControlPageLabel></State>
+			<State id="energyCurrentCycle"><ValueType>Number</ValueType><TriggerLabel>Current Cycle Energy</TriggerLabel><ControlPageLabel>Current Cycle Energy</ControlPageLabel></State>
+			<State id="energyLastCycle"><ValueType>Number</ValueType><TriggerLabel>Last Cycle Energy</TriggerLabel><ControlPageLabel>Last Cycle Energy</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="energyToday"><ValueType>Number</ValueType><TriggerLabel>Energy Today (Cloud)</TriggerLabel><ControlPageLabel>Energy Today</ControlPageLabel></State>
+			<State id="waterToday"><ValueType>Number</ValueType><TriggerLabel>Water Today (Cloud)</TriggerLabel><ControlPageLabel>Water Today</ControlPageLabel></State>
+			<State id="energyWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Energy This Week (Cloud)</TriggerLabel><ControlPageLabel>Energy This Week</ControlPageLabel></State>
+			<State id="waterWeekTotal"><ValueType>Number</ValueType><TriggerLabel>Water This Week (Cloud)</TriggerLabel><ControlPageLabel>Water This Week</ControlPageLabel></State>
+			<State id="cyclesThisWeek"><ValueType>Number</ValueType><TriggerLabel>Cycles This Week (Cloud)</TriggerLabel><ControlPageLabel>Cycles This Week</ControlPageLabel></State>
+			<State id="programName"><ValueType>String</ValueType><TriggerLabel>Program Name</TriggerLabel><ControlPageLabel>Program Name</ControlPageLabel></State>
+			<State id="programCatalogRaw"><ValueType>String</ValueType><TriggerLabel>Program Catalog (Raw)</TriggerLabel><ControlPageLabel>Program Catalog (Raw)</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     RANGE HOOD / COOKER HOOD (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeRangeHood">
+		<Name>ConnectLife Range Hood (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="false" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="fanOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fan On</TriggerLabel><ControlPageLabel>Fan On</ControlPageLabel></State>
+			<State id="fanSpeed"><ValueType>Number</ValueType><TriggerLabel>Fan Speed</TriggerLabel><ControlPageLabel>Fan Speed</ControlPageLabel></State>
+			<State id="boostMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Boost Mode</TriggerLabel><ControlPageLabel>Boost Mode</ControlPageLabel></State>
+			<State id="lightOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Light On</TriggerLabel><ControlPageLabel>Light On</ControlPageLabel></State>
+			<State id="lightBrightness"><ValueType>Number</ValueType><TriggerLabel>Light Brightness</TriggerLabel><ControlPageLabel>Light Brightness</ControlPageLabel></State>
+			<State id="filterStatus"><ValueType>Number</ValueType><TriggerLabel>Filter Status</TriggerLabel><ControlPageLabel>Filter Status</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     AIR PURIFIER (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeAirPurifier">
+		<Name>ConnectLife Air Purifier (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="powerOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Power On</TriggerLabel><ControlPageLabel>Power On</ControlPageLabel></State>
+			<State id="mode"><ValueType>Number</ValueType><TriggerLabel>Mode</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="modeText"><ValueType>String</ValueType><TriggerLabel>Mode Text</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="fanSpeed"><ValueType>Number</ValueType><TriggerLabel>Fan Speed</TriggerLabel><ControlPageLabel>Fan Speed</ControlPageLabel></State>
+			<State id="pm25"><ValueType>Number</ValueType><TriggerLabel>PM2.5</TriggerLabel><ControlPageLabel>PM2.5 (µg/m³)</ControlPageLabel></State>
+			<State id="airQuality"><ValueType>String</ValueType><TriggerLabel>Air Quality</TriggerLabel><ControlPageLabel>Air Quality</ControlPageLabel></State>
+			<State id="filterLife"><ValueType>Number</ValueType><TriggerLabel>Filter Life Remaining</TriggerLabel><ControlPageLabel>Filter Life (%)</ControlPageLabel></State>
+			<State id="childLock"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Child Lock</TriggerLabel><ControlPageLabel>Child Lock</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+	<!-- =============================================================
+	     WATER HEATER / HEAT PUMP WATER HEATER (UNTESTED)
+	     ============================================================= -->
+	<Device type="sensor" id="connectLifeWaterHeater">
+		<Name>ConnectLife Water Heater (Untested)</Name>
+		<ConfigUI>
+			<Field type="checkbox" id="SupportsOnState" defaultValue="true" hidden="true" />
+			<Field type="checkbox" id="SupportsSensorValue" defaultValue="true" hidden="true" />
+
+			<Field id="untestedLabel" type="label" fontSize="small" alignText="left">
+				<Label>NOTE: This device type has not been tested by the plugin author. Please use the "Generate Debug Report" button below and open an issue on GitHub with the output so support can be improved.</Label>
+			</Field>
+			<Field id="accountDevice" type="menu"><Label>Account Device:</Label><List class="self" filter="" method="getAccountDevices"/></Field>
+			<Field id="refreshButton" type="button"><Label/><Title>Fetch Appliances from Account</Title><CallbackMethod>refreshApplianceList</CallbackMethod></Field>
+			<Field id="applianceId" type="menu"><Label>Appliance:</Label><List class="self" filter="" method="getAppliances" dynamicReload="true"/></Field>
+			<Field id="simpleSeparator1" type="separator"/>
+			<Field id="address" type="textfield" readonly="true"><Label>Appliance ID:</Label></Field>
+			<Field id="offlineGraceDays" type="textfield" defaultValue="0">
+				<Label>Treat as still "Online" for this many days after it goes offline (0 = show Offline immediately):</Label>
+			</Field>
+			<Field id="simpleSeparator2" type="separator"/>
+			<Field id="debugReportButton" type="button"><Label/><Title>Generate Debug Report for GitHub</Title><CallbackMethod>generateDebugReport</CallbackMethod></Field>
+		</ConfigUI>
+		<States>
+			<State id="status"><ValueType>String</ValueType><TriggerLabel>Status</TriggerLabel><ControlPageLabel>Status</ControlPageLabel></State>
+			<State id="deviceName"><ValueType>String</ValueType><TriggerLabel>Device Name</TriggerLabel><ControlPageLabel>Device Name</ControlPageLabel></State>
+			<State id="deviceNickName"><ValueType>String</ValueType><TriggerLabel>Device Nickname</TriggerLabel><ControlPageLabel>Device Nickname</ControlPageLabel></State>
+			<State id="online"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Online</TriggerLabel><ControlPageLabel>Online</ControlPageLabel></State>
+			<State id="lastUpdate"><ValueType>String</ValueType><TriggerLabel>Last Update</TriggerLabel><ControlPageLabel>Last Update</ControlPageLabel></State>
+			<State id="powerOn"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Power On</TriggerLabel><ControlPageLabel>Power On</ControlPageLabel></State>
+			<State id="mode"><ValueType>Number</ValueType><TriggerLabel>Mode</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="modeText"><ValueType>String</ValueType><TriggerLabel>Mode Text</TriggerLabel><ControlPageLabel>Mode</ControlPageLabel></State>
+			<State id="currentTemperature"><ValueType>Number</ValueType><TriggerLabel>Current Temperature</TriggerLabel><ControlPageLabel>Current Temperature</ControlPageLabel></State>
+			<State id="targetTemperature"><ValueType>Number</ValueType><TriggerLabel>Target Temperature</TriggerLabel><ControlPageLabel>Target Temperature</ControlPageLabel></State>
+			<State id="heatingActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Heating Active</TriggerLabel><ControlPageLabel>Heating Active</ControlPageLabel></State>
+			<State id="boostMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Boost Mode</TriggerLabel><ControlPageLabel>Boost Mode</ControlPageLabel></State>
+			<State id="vacationMode"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Vacation Mode</TriggerLabel><ControlPageLabel>Vacation Mode</ControlPageLabel></State>
+			<State id="errorCode"><ValueType>Number</ValueType><TriggerLabel>Error Code</TriggerLabel><ControlPageLabel>Error Code</ControlPageLabel></State>
+			<State id="rawStatus"><ValueType>String</ValueType><TriggerLabel>Raw Status</TriggerLabel><ControlPageLabel>Raw Status</ControlPageLabel></State>
+			<State id="faultActive"><ValueType boolType="OnOff">Boolean</ValueType><TriggerLabel>Fault Active</TriggerLabel><ControlPageLabel>Fault Active</ControlPageLabel></State>
+			<State id="faultCode"><ValueType>String</ValueType><TriggerLabel>Fault Code</TriggerLabel><ControlPageLabel>Fault Code</ControlPageLabel></State>
+			<State id="faultDescription"><ValueType>String</ValueType><TriggerLabel>Fault Description</TriggerLabel><ControlPageLabel>Fault Description</ControlPageLabel></State>
+			<State id="lastSeenOnline"><ValueType>String</ValueType><TriggerLabel>Last Seen Online</TriggerLabel><ControlPageLabel>Last Seen Online</ControlPageLabel></State>
+		</States>
+		<UiDisplayStateId>status</UiDisplayStateId>
+	</Device>
+
+</Devices>

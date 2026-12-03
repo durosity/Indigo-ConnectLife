@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<Actions>
+	<Action id="resetEnergyAccumulator" deviceFilter="self.connectLifeAppliance,self.connectLifeDryer,self.connectLifeDishwasher,self.connectLifeWasherDryer,self.connectLifeOven">
+		<Name>Reset Energy and Water Accumulators</Name>
+		<CallbackMethod>actionResetEnergy</CallbackMethod>
+	</Action>
+</Actions>

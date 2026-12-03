@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<Events>
+	<Event id="cycleCompleted">
+		<Name>Cycle Completed</Name>
+		<ConfigUI>
+			<Field id="description" type="label">
+				<Label>This event will trigger when a wash cycle completes (when the door unlocks after finishing).</Label>
+			</Field>
+		</ConfigUI>
+	</Event>
+</Events>
